@@ -29,6 +29,7 @@ def get(path, name):
     return json.loads(gzip.decompress(f.read_bytes()))
 
 places = {c['id']: c for c in get('country/all?format=json&per_page=500', 'countries.json.gz')[1]}
+iso2 = {c['iso2Code']: c['id'] for c in places.values()}
 v, names = {}, {}
 for code, col in SERIES.items():
     meta = {m['id']: m['value'] for m in get(f'sources/2/series/{code}/metadata?format=json', f'{code}.metadata.json.gz')['source'][0]['concept'][0]['variable'][0]['metatype']}
@@ -37,9 +38,10 @@ for code, col in SERIES.items():
     assert head['pages'] == 1 and head['total'] == len(body), head
     for r in body:
         if r['value'] is not None:
-            v[r['countryiso3code'], int(r['date']), col] = r['value']
-            names[r['countryiso3code']] = r['country']['value']
-names.pop('', None)
+            # income groups come with a two-letter code only
+            code3 = r['countryiso3code'] or iso2[r['country']['id']]
+            v[code3, int(r['date']), col] = r['value']
+            names[code3] = r['country']['value']
 unknown = set(names) - set(places)
 assert not unknown, f'codes not in the World Bank country list: {unknown}'
 # population is only for the per-person rate: keep places and years that have a papers figure
