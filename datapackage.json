@@ -1,0 +1,1394 @@
+{
+  "name": "science-papers-by-country",
+  "title": "Science Papers Published by Country",
+  "description": "China publishes more than twice as many science papers as the United States, which it passed in 2017. Papers in science and engineering journals and conferences, in total and per million people, for 197 countries and territories since 1996.",
+  "keywords": [
+    "scientific papers by country",
+    "science publications by country",
+    "research output by country",
+    "number of scientific articles",
+    "papers per capita",
+    "China research output",
+    "NSF Science and Engineering Indicators"
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "sources": [
+    {
+      "title": "US National Science Foundation, in the World Bank's World Development Indicators: scientific and technical journal articles (IP.JRN.ARTC.SC)",
+      "path": "https://data.worldbank.org/indicator/IP.JRN.ARTC.SC"
+    },
+    {
+      "title": "World Bank, World Development Indicators: population (SP.POP.TOTL)",
+      "path": "https://data.worldbank.org/indicator/SP.POP.TOTL"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "monthly",
+    "maxLagDays": 400,
+    "workflow": ".github/workflows/update.yml",
+    "gate": {
+      "resources": {
+        "by-country": {
+          "key": [
+            "country_code",
+            "year"
+          ],
+          "dateField": "year"
+        },
+        "by-region": {
+          "key": [
+            "region_code",
+            "year"
+          ],
+          "dateField": "year"
+        }
+      }
+    }
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "by-country",
+      "path": "data/by-country.csv",
+      "title": "Science papers by country since 1996",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "country_code",
+          "year"
+        ],
+        "fields": [
+          {
+            "name": "country_code",
+            "type": "string",
+            "description": "World Bank three-letter code."
+          },
+          {
+            "name": "country",
+            "type": "string",
+            "description": "Country or territory, as the World Bank names it."
+          },
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year of publication."
+          },
+          {
+            "name": "papers",
+            "type": "integer",
+            "description": "Science and engineering papers. A paper with authors in several countries is split between them, so countries get fractions; rounded here to a whole number."
+          },
+          {
+            "name": "population",
+            "type": "integer",
+            "description": "Population in the middle of the year."
+          },
+          {
+            "name": "papers_per_million",
+            "type": "number",
+            "description": "Papers for every million people. Worked out by DataHub."
+          }
+        ]
+      }
+    },
+    {
+      "name": "by-region",
+      "path": "data/by-region.csv",
+      "title": "Science papers, world and regions",
+      "description": "World Bank totals.",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "region_code",
+          "year"
+        ],
+        "fields": [
+          {
+            "name": "region_code",
+            "type": "string",
+            "description": "World Bank three-letter code."
+          },
+          {
+            "name": "region",
+            "type": "string",
+            "description": "World, region or income group."
+          },
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year of publication."
+          },
+          {
+            "name": "papers",
+            "type": "integer",
+            "description": "Science and engineering papers. A paper with authors in several countries is split between them, so countries get fractions; rounded here to a whole number."
+          },
+          {
+            "name": "population",
+            "type": "integer",
+            "description": "Population in the middle of the year."
+          },
+          {
+            "name": "papers_per_million",
+            "type": "number",
+            "description": "Papers for every million people. Worked out by DataHub."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "china",
+      "title": "China now publishes more than twice as many science papers as America",
+      "description": "Papers in science and engineering journals and conferences. China went from 88,000 in 2003 to 933,000 in 2023 and passed the United States in 2017. America's count has fallen for two years. India more than doubled in seven years to 228,000. This counts papers, not how good they are.",
+      "resources": [
+        "by-country"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 350,
+        "transform": [
+          {
+            "filter": "datum.country == 'China' || datum.country == 'United States' || datum.country == 'India' || datum.country == 'Japan'"
+          },
+          {
+            "filter": "datum.papers != null && datum.papers != ''"
+          },
+          {
+            "calculate": "isDate(datum.year) ? utcyear(datum.year) : toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "calculate": "toNumber(datum.papers)",
+            "as": "v"
+          },
+          {
+            "filter": "datum.yr >= 2003"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "last"
+              }
+            ],
+            "groupby": [
+              "country"
+            ]
+          }
+        ],
+        "layer": [
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'United States'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 1.8,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'India'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 1.8,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'Japan'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 1.8,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'China'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.8,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'China' && datum.yr == datum.last"
+              },
+              {
+                "calculate": "format(round(datum.v/1000)*1000,',')",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "right",
+              "dy": -10,
+              "dx": -2
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'China' && datum.yr == 2018"
+              },
+              {
+                "calculate": "'China'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "right",
+              "dx": -10,
+              "dy": -8
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'United States' && datum.yr == 2008"
+              },
+              {
+                "calculate": "'United States'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "dy": -14
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'India' && datum.yr == datum.last"
+              },
+              {
+                "calculate": "'India'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "align": "right",
+              "dy": -22
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'Japan' && datum.yr == datum.last"
+              },
+              {
+                "calculate": "'Japan'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "align": "right",
+              "dy": 16
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers a year",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    1000000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "per-person",
+      "title": "Denmark publishes four times as many papers per person as China",
+      "description": "Science papers for every million people. Denmark led in 2023 with 2,600, just ahead of Switzerland, which had led for 20 years. The United States had 1,300, Japan 780, China 660 and India 160.",
+      "resources": [
+        "by-country"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 350,
+        "transform": [
+          {
+            "filter": "datum.country == 'Denmark' || datum.country == 'United States' || datum.country == 'Japan' || datum.country == 'China' || datum.country == 'India'"
+          },
+          {
+            "filter": "datum.papers_per_million != null && datum.papers_per_million != ''"
+          },
+          {
+            "calculate": "isDate(datum.year) ? utcyear(datum.year) : toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "calculate": "toNumber(datum.papers_per_million)",
+            "as": "v"
+          },
+          {
+            "filter": "datum.yr >= 2003"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "last"
+              }
+            ],
+            "groupby": [
+              "country"
+            ]
+          }
+        ],
+        "layer": [
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'United States'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 1.8,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'Japan'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 1.8,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'China'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 1.8,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'India'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 1.8,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'Denmark'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.8,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "country",
+                  "type": "nominal",
+                  "title": "Country"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Papers",
+                  "format": ",.0f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'Denmark' && datum.yr == datum.last"
+              },
+              {
+                "calculate": "format(round(datum.v/100)*100,',')",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "right",
+              "dy": -16
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'Denmark' && datum.yr == 2010"
+              },
+              {
+                "calculate": "'Denmark'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827",
+              "align": "right",
+              "dx": -6,
+              "dy": -10
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'United States' && datum.yr == 2018"
+              },
+              {
+                "calculate": "'United States'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "dy": -14
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'Japan' && datum.yr == 2009"
+              },
+              {
+                "calculate": "'Japan'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "dy": -14
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'China' && datum.yr == 2014"
+              },
+              {
+                "calculate": "'China'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "dy": -14
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.country == 'India' && datum.yr == datum.last"
+              },
+              {
+                "calculate": "'India'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280",
+              "align": "right",
+              "dy": -16
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 6,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 2003,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Science papers per million people",
+                  "tickCount": 5,
+                  "labelExpr": "datum.value == 0 ? '0' : format(datum.value, ',')"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    3000
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

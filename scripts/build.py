@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Build data/ from the World Bank API (World Development Indicators).
+
+python3 scripts/build.py            fetch, save raw responses in archive/, build data/
+python3 scripts/build.py --offline  rebuild from archive/
+
+Stops if the World Bank no longer marks a series CC BY-4.0, or if the API's figures look cut short.
+"""
+import csv, gzip, json, sys, time, urllib.request
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+API = 'https://api.worldbank.org/v2/'
+SERIES = {'IP.JRN.ARTC.SC': 'papers', 'SP.POP.TOTL': 'population'}
+DIGITS = {c: None for c in SERIES.values()}
+NAME = 'by-country'
+AGG_NAME = 'by-region'
+MIN_COUNTRIES = 120
+
+def get(path, name):
+    f = ROOT / 'archive' / name
+    if '--offline' not in sys.argv:
+        req = urllib.request.Request(API + path, headers={'User-Agent': 'DataHub (+https://datahub.io)'})
+        for i in range(5):
+            try: body = urllib.request.urlopen(req, timeout=120).read(); json.loads(body); break
+            except (OSError, ValueError) as e:
+                if i == 4 or getattr(e, 'code', 500) < 500: raise
+                time.sleep(5 * (i + 1))
+        f.write_bytes(gzip.compress(body, mtime=0))
+    return json.loads(gzip.decompress(f.read_bytes()))
+
+places = {c['id']: c for c in get('country/all?format=json&per_page=500', 'countries.json.gz')[1]}
+v, names = {}, {}
+for code, col in SERIES.items():
+    meta = {m['id']: m['value'] for m in get(f'sources/2/series/{code}/metadata?format=json', f'{code}.metadata.json.gz')['source'][0]['concept'][0]['variable'][0]['metatype']}
+    assert meta['License_Type'] == 'CC BY-4.0', (code, meta['License_Type'])
+    head, body = get(f'country/all/indicator/{code}?format=json&per_page=30000&source=2', f'{code}.json.gz')
+    assert head['pages'] == 1 and head['total'] == len(body), head
+    for r in body:
+        if r['value'] is not None:
+            v[r['countryiso3code'], int(r['date']), col] = r['value']
+            names[r['countryiso3code']] = r['country']['value']
+names.pop('', None)
+unknown = set(names) - set(places)
+assert not unknown, f'codes not in the World Bank country list: {unknown}'
+# population is only for the per-person rate: keep places and years that have a papers figure
+have = {k[:2] for k in v if k[2] != 'population'}
+v = {k: x for k, x in v.items() if k[:2] in have}
+names = {c: n for c, n in names.items() if c in {k[0] for k in have}}
+countries = {c for c in names if places[c]['region']['value'] != 'Aggregates'}
+assert len(countries) >= MIN_COUNTRIES, len(countries)
+for (c, y) in have:
+    n, p = v.get((c, y, 'papers')), v.get((c, y, 'population'))
+    if n is not None and p: v[c, y, 'papers_per_million'] = n / p * 1e6
+DIGITS['papers_per_million'] = 1
+COLS = list(DIGITS)
+def write(name, head, codes):
+    rows = [[c, names[c], y, *[('' if (x := v.get((c, y, k))) is None else round(x, DIGITS[k]) or 0) for k in COLS]]
+            for c in sorted(codes, key=lambda c: names[c]) for y in sorted({k[1] for k in v if k[0] == c})]
+    with open(ROOT / 'data' / name, 'w', newline='') as f: csv.writer(f, lineterminator='\n').writerows([head, *rows])
+    print(name, len(rows), 'rows', len(codes), 'places')
+write(f'{NAME}.csv', ['country_code', 'country', 'year', *COLS], countries)
+if AGG_NAME: write(f'{AGG_NAME}.csv', ['region_code', 'region', 'year', *COLS], set(names) - countries)
