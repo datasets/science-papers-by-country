@@ -19,6 +19,7 @@ China published 933,000 science papers in 2023, and the United States 431,000. T
 - **Papers written by people in several countries are split between them**, so each paper counts once in the world total. Count every paper a country had a hand in, and China's lead is smaller: 1.0 million to 570,000 in 2023, by [the National Science Foundation's own count](https://ncses.nsf.gov/pubs/nsb20257).
 - **Papers without an English title and abstract are missing.** The counts come from the Scopus database, which requires both, so work without them is left out, whatever language it is written in.
 - **Compare years from 2003 on.** Figures for 1996 to 2002 come from earlier editions of the source, and the World Bank says they may not be strictly comparable. The charts start in 2003.
+- **Newly independent countries are blank until the source counts them separately**: Timor-Leste until 2003, Serbia and Montenegro until 2007, Kosovo until 2008 and South Sudan until 2011. The source prints zero for those years.
 - **The whole series can shift when it is updated**, because each edition counts from a new copy of the database.
 - **Only science and engineering are covered**, medicine included. Most of the humanities are not.
 

@@ -84,7 +84,7 @@
           {
             "name": "papers",
             "type": "integer",
-            "description": "Science and engineering papers. A paper with authors in several countries is split between them, so countries get fractions; rounded here to a whole number."
+            "description": "Science and engineering papers. A paper with authors in several countries is split between them, so countries get fractions; rounded here to a whole number. Blank for the years before the source counted a newly independent country separately."
           },
           {
             "name": "population",

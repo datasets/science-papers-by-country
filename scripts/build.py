@@ -48,6 +48,12 @@ assert not unknown, f'codes not in the World Bank country list: {unknown}'
 have = {k[:2] for k in v if k[2] != 'population'}
 v = {k: x for k, x in v.items() if k[:2] in have}
 names = {c: n for c, n in names.items() if c in {k[0] for k in have}}
+# the source prints 0, not a blank, for places it did not yet count separately; the year is the first with papers of their own
+COUNTED_FROM = {'SRB': 2007, 'MNE': 2007, 'XKX': 2008, 'SSD': 2011, 'TLS': 2003}
+for c, first in COUNTED_FROM.items():
+    for y in range(1996, first):
+        assert not v.get((c, y, 'papers')), ('the source now has papers for', c, y)
+        v.pop((c, y, 'papers'), None)
 countries = {c for c in names if places[c]['region']['value'] != 'Aggregates'}
 assert len(countries) >= MIN_COUNTRIES, len(countries)
 for (c, y) in have:
