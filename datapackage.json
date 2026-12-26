@@ -103,7 +103,7 @@
       "name": "by-region",
       "path": "data/by-region.csv",
       "title": "Science papers, world and regions",
-      "description": "World Bank totals.",
+      "description": "World Bank totals. The groups overlap, so don't add them up.",
       "mediatype": "text/csv",
       "encoding": "utf-8",
       "schema": {
@@ -150,7 +150,7 @@
     {
       "name": "china",
       "title": "China now publishes more than twice as many science papers as America",
-      "description": "Papers in science and engineering journals and conferences. China went from 88,000 in 2003 to 933,000 in 2023 and passed the United States in 2017. America's count has fallen for two years. India more than doubled in seven years to 228,000. This counts papers, not how good they are.",
+      "description": "Papers in science and engineering journals and conferences. China went from 88,000 in 2003 to 933,000 in 2023 and passed the United States in 2017. America's count has fallen for two years. India more than doubled in seven years to 228,000. Papers by people in several countries are split between them. This counts papers, not how good they are.",
       "resources": [
         "by-country"
       ],
@@ -1081,7 +1081,7 @@
               "fontWeight": 600,
               "color": "#111827",
               "align": "right",
-              "dy": -16
+              "dy": 22
             },
             "encoding": {
               "x": {
